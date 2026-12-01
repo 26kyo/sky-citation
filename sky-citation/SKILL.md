@@ -36,21 +36,23 @@ Resolve `CITE="$SKILL_DIR/scripts/sky_cite.py"`.
   ```bash
   python3 "$CITE" format refs.txt
   ```
-- **Audit a Word `.docx` (superscript order `1..N`, placement before punctuation, cross-check body vs reference list, list formatting & 16 pt line spacing, optional online spot-check)**:
+- **Audit a Word `.docx` (superscript order `1..N`, placement before punctuation, cross-check body vs reference list, list formatting, 16 pt line spacing & justified alignment, optional online spot-check)**:
   ```bash
   uv run "$CITE" audit-docx manuscript.docx [--verify-online]
   ```
 
-## 3. PKU SLS *Nature* Citation Rules (生科院自查清单基准)
+## 3. PKU SLS *Nature* Citation Rules (生科院自查清单 2026-05-07 基准)
+
+Authoritative baseline: `references/研究生毕业论文写作规范自查清单-2026年5月7日版.pdf` and `references/pku-sls-citation-rules.md`.
 
 Canonical example:
 `1. Banani, S. F., Lee, H. O., Hyman, A. A. & Rosen, M. K. Biomolecular condensates: organizers of cellular biochemistry. *Nat. Rev. Mol. Cell Biol.* **18**, 285–298 (2017).`
 
 1. **In-text citation**: Arabic superscript placed **before** punctuation (e.g., `……格局^1,2^。`), strictly ordered `1, 2, …, N` by first appearance; zero uncited or missing entries.
 2. **Numbering**: `1.` followed by tab/space (not `[1]`).
-3. **Authors**: `Surname, F. M.` (space between two initials); use `&` before last author (never `and`); >5 authors may use `First, A. B. et al.`.
-4. **Title**: Sentence case (only first word, proper nouns, and genus names capitalized; Latin species names italicized).
+3. **Authors**: `Surname, F. M.` (space between two initials, e.g. `S. F.` not `S.F.`); use `&` before last author (never `and`); >5 authors may use `First, A. B. et al.`.
+4. **Title**: Sentence case (only first word capitalized, plus proper nouns/genus names; Latin species names italicized).
 5. **Journal**: Standard abbreviated title with periods, every word capitalized (except `eLife`, `iScience`, etc.), *italicized* (Chinese journals stay upright).
 6. **Volume & pages**: **Bold upright volume** (omit issue number), comma + space, page range joined by en dash `–` (never hyphen `-`), no punctuation after pages, then `(YYYY).` with ASCII parentheses.
 7. **No DOI** for formally published articles (keep DOI only for online-ahead-of-print items lacking volume/pages).
-8. **Paragraph style in `.docx`**: Fixed **16 pt** line spacing, justified alignment, no duplicate entries.
+8. **Paragraph style in `.docx`**: Fixed **16 pt** line spacing, justified alignment, Times New Roman for English/numbers, no duplicate entries.

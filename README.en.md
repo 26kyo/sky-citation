@@ -30,18 +30,22 @@ Agents routinely fail on academic citations in three predictable ways:
 | Subcommand | Purpose | Dependencies |
 | :--- | :--- | :--- |
 | `verify` | Query **CrossRef** and **NCBI PubMed** by DOI, PMID, or citation text and output verified metadata plus a formatted PKU SLS *Nature* entry. | Python 3.9+ standard library only |
-| `format` | Audit a plain-text / Markdown reference list for numbering, author style (`Surname, F. M.` & `&`), en dash `–` page ranges, unnecessary DOIs, trailing `(YYYY).`, and duplicates. | Python 3.9+ standard library only |
-| `audit-docx` | Audit a Word `.docx` for superscript placement before punctuation, strict `1..N` first-appearance order (ignoring unit/math exponents like `R²`/`m²`), body-vs-list alignment, fixed 16 pt line spacing, and optional `--verify-online` checks. | `python-docx` (auto-resolved via `uv run`) |
+| `format` | Audit a plain-text / Markdown reference list for numbering, author style (`Surname, F. M.` spacing & `&`), en dash `–` page ranges, no punctuation after pages, unnecessary DOIs, trailing `(YYYY).`, and duplicates. | Python 3.9+ standard library only |
+| `audit-docx` | Audit a Word `.docx` for superscript placement before punctuation, strict `1..N` first-appearance order (ignoring unit/math exponents like `R²`/`m²`), body-vs-list alignment, fixed 16 pt line spacing, justified alignment, and optional `--verify-online` checks. | `python-docx` (auto-resolved via `uv run`) |
 
-### PKU SLS *Nature* Citation Baseline
+### PKU SLS *Nature* Citation Baseline (2026-05-07 Edition)
+
+Included official checklist & structured rules:
+- [`sky-citation/references/研究生毕业论文写作规范自查清单-2026年5月7日版.pdf`](sky-citation/references/研究生毕业论文写作规范自查清单-2026年5月7日版.pdf)
+- [`sky-citation/references/pku-sls-citation-rules.md`](sky-citation/references/pku-sls-citation-rules.md)
 
 Canonical example:
 `1. Banani, S. F., Lee, H. O., Hyman, A. A. & Rosen, M. K. Biomolecular condensates: organizers of cellular biochemistry. *Nat. Rev. Mol. Cell Biol.* **18**, 285–298 (2017).`
 
 1. In-text superscripts placed **before** punctuation (e.g., `...pattern^1,2^.`), strictly ordered `1..N` by first appearance.
 2. Numbered with `1.` followed by tab/space (never `[1]`).
-3. Authors formatted as `Surname, F. M.` with `&` before the last author (never `and`); `>5` authors may use `First, A. B. et al.`.
-4. Sentence-case titles; italicized standard journal abbreviations with periods; **bold volume** (no issue), en dash `–` page ranges, trailing `(YYYY).`; no DOI for formally published items; fixed 16 pt line spacing in `.docx`.
+3. Authors formatted as `Surname, F. M.` (space between initials) with `&` before the last author (never `and`); `>5` authors may use `First, A. B. et al.`.
+4. Sentence-case titles; italicized standard journal abbreviations with periods (`eLife`/`iScience` exceptions); **bold volume** (no issue), en dash `–` page ranges, no punctuation after pages, trailing `(YYYY).`; no DOI for formally published items; fixed 16 pt line spacing and justified alignment in `.docx`.
 
 ---
 

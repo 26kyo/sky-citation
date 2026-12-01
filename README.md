@@ -30,18 +30,22 @@
 | 子命令 | 作用 | 依赖 |
 | :--- | :--- | :--- |
 | `verify` | 按 DOI、PMID 或关键词在线查询 **CrossRef** 与 **NCBI PubMed**，输出核验后的元数据与标准生科院 *Nature* 格式条目。 | 仅 Python 3.9+ 标准库 |
-| `format` | 审计纯文本 / Markdown 文献列表：编号连续性、作者格式（`Surname, F. M.` 与 `&`）、en dash `–`、冗余 DOI、结尾 `(YYYY).` 及重复条目。 | 仅 Python 3.9+ 标准库 |
-| `audit-docx` | 审计 Word `.docx`：正文上标是否置于标点前、首次出现顺序是否严格为 `1..N`（自动忽略 `R²`/`m²` 等单位上标）、正文与文末列表核对、固定 16 pt 行距检查，以及可选 `--verify-online` 在线年份核验。 | `python-docx`（支持 `uv run` 自动解析） |
+| `format` | 审计纯文本 / Markdown 文献列表：编号连续性、作者格式（`Surname, F. M.` 空格与 `&`）、en dash `–`、页码后无标点、冗余 DOI、结尾 `(YYYY).` 及重复条目。 | 仅 Python 3.9+ 标准库 |
+| `audit-docx` | 审计 Word `.docx`：正文上标是否置于标点前、首次出现顺序是否严格为 `1..N`（自动忽略 `R²`/`m²` 等单位上标）、正文与文末列表核对、固定 16 pt 行距与两端对齐检查，以及可选 `--verify-online` 在线年份核验。 | `python-docx`（支持 `uv run` 自动解析） |
 
-### 北大生科院 *Nature* 规范基准
+### 北大生科院 *Nature* 规范基准（2026年5月7日版）
+
+已附原版清单与结构化细则：
+- [`sky-citation/references/研究生毕业论文写作规范自查清单-2026年5月7日版.pdf`](sky-citation/references/研究生毕业论文写作规范自查清单-2026年5月7日版.pdf)
+- [`sky-citation/references/pku-sls-citation-rules.md`](sky-citation/references/pku-sls-citation-rules.md)
 
 示例：
 `1. Banani, S. F., Lee, H. O., Hyman, A. A. & Rosen, M. K. Biomolecular condensates: organizers of cellular biochemistry. *Nat. Rev. Mol. Cell Biol.* **18**, 285–298 (2017).`
 
 1. 正文上标置于标点**之前**（如 `……格局^1,2^。`），按首次出现严格编号 `1..N`。
 2. 列表使用 `1.` + 制表符/空格（不用 `[1]`）。
-3. 作者格式 `Surname, F. M.`，末位用 `&`（不用 `and`），超过 5 位作者可用 `First, A. B. et al.`。
-4. 题目采用 sentence case；标准期刊缩写斜体加点（中文期刊正体）；**粗体卷号**、省略期号、页码用 en dash `–`、结尾 `(YYYY).`；正式发表文献不附 DOI；`.docx` 文献列表采用固定值 16 pt 行距。
+3. 作者格式 `Surname, F. M.`（双字母名缩写间留空格），末位用 `&`（不用 `and`），超过 5 位作者可用 `First, A. B. et al.`。
+4. 题目采用 sentence case；标准期刊缩写斜体加点（`eLife`、`iScience` 除外；中文期刊正体）；**粗体卷号**、省略期号、页码用 en dash `–`、页码后无标点、结尾 `(YYYY).`；正式发表文献不附 DOI；`.docx` 文献列表采用固定值 16 pt 行距与两端对齐。
 
 ---
 

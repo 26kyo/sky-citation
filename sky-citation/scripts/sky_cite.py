@@ -122,11 +122,16 @@ def lookup_crossref(query):
         url = "https://api.crossref.org/works/" + urllib.parse.quote(doi, safe="")
         item = http_json(url)["message"]
     else:
-        url = "https://api.crossref.org/works?rows=1&query=" + urllib.parse.quote(q)
+        # Prefer peer-reviewed journal articles with authors over preprints or authorless summaries
+        url = "https://api.crossref.org/works?rows=5&filter=type:journal-article&query=" + urllib.parse.quote(q)
         items = http_json(url)["message"].get("items") or []
-        if not items:
-            return None
-        item = items[0]
+        item = next((it for it in items if it.get("author")), items[0] if items else None)
+        if not item:
+            url_any = "https://api.crossref.org/works?rows=1&query=" + urllib.parse.quote(q)
+            items_any = http_json(url_any)["message"].get("items") or []
+            if not items_any:
+                return None
+            item = items_any[0]
     pages = item.get("page") or item.get("article-number") or ""
     return {
         "source": "CrossRef",
@@ -222,10 +227,14 @@ def check_ref_line(line, idx_expected=None):
     if not is_cn:
         if re.search(r"[A-Z]\.\s+and\s+[A-Z][a-z]+,", s):
             issues.append("uses 'and' instead of '&' in authors")
+        if re.search(r",\s*[A-Z]\.[A-Z]\.", s):
+            issues.append("missing space between author initials (e.g. 'S. F.' not 'S.F.')")
         if re.search(r"[（），。]", s):
             issues.append("Chinese full-width punctuation inside English reference")
     if re.search(r"\b\d+\s*-\s*\d+\b", s):
         issues.append("page range uses hyphen '-' instead of en dash '–'")
+    if re.search(r"\d+[–-]\d+\s*[,.;:]\s*\((?:19|20)\d{2}\)", s):
+        issues.append("unexpected punctuation between pages and '(YYYY)'")
     if re.search(r"\bdoi\s*[:/]|https?://doi\.org", s, re.I) and re.search(r"\(\d{4}\)", s) and re.search(r"\d+[–-]\d+", s):
         issues.append("published article includes unnecessary DOI")
     if not re.search(r"\((19|20)\d{2}\)\.?\s*$", s):
@@ -272,6 +281,7 @@ def parse_cite_token(raw):
 def cmd_audit_docx(args):
     try:
         import docx
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
     except ImportError:
         print("ERROR: python-docx not installed. Run via `uv run sky_cite.py audit-docx ...` or install `python-docx`.", file=sys.stderr)
         return 2
@@ -350,6 +360,7 @@ def cmd_audit_docx(args):
 
     fmt_fails = 0
     sp_fails = 0
+    align_fails = 0
     seen_refs = {}
     for idx, p in enumerate(ref_paras, 1):
         line = p.text.strip()
@@ -366,6 +377,9 @@ def cmd_audit_docx(args):
         ls_pt = ls.pt if hasattr(ls, "pt") else None
         if ls_pt is not None and abs(ls_pt - 16.0) > 0.6:
             sp_fails += 1
+        al = p.paragraph_format.alignment
+        if al is not None and al != WD_ALIGN_PARAGRAPH.JUSTIFY:
+            align_fails += 1
     if fmt_fails == 0:
         print(f"[PASS] All {len(ref_paras)} reference lines pass PKU SLS Nature text rules.")
     else:
@@ -375,6 +389,11 @@ def cmd_audit_docx(args):
     else:
         problems += 1
         print(f"[FAIL] {sp_fails} reference paragraph(s) do not use 16 pt fixed line spacing.")
+    if align_fails == 0:
+        print("[PASS] Reference list paragraph alignment matches justified (or inherited).")
+    else:
+        problems += 1
+        print(f"[FAIL] {align_fails} reference paragraph(s) do not use justified alignment.")
 
     # Optional online verification against CrossRef for English entries
     if args.verify_online and ref_paras:

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import io
 import subprocess
 import sys
@@ -9,6 +11,7 @@ from unittest.mock import patch
 
 try:
     from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.shared import Pt
 
     HAS_DOCX = True
@@ -124,6 +127,21 @@ class SkyCiteUnitTests(unittest.TestCase):
         bad_doi = "1. Banani, S. F. Title. *Nature* **10**, 1–5 (2020). https://doi.org/10.1038/x"
         self.assertTrue(any("unnecessary DOI" in msg for msg in sky_cite.check_ref_line(bad_doi, 1)))
 
+        ok_pnas = (
+            "1. Smith, J. A. & Doe, J. Sample evolutionary study. "
+            "*Proc. Natl. Acad. Sci. U.S.A.* **112**, 100–105 (2015)."
+        )
+        self.assertEqual(sky_cite.check_ref_line(ok_pnas, 1), [])
+
+        bad_initials = "1. Banani, S.F. & Rosen, M. K. Title. *Nature* **10**, 1–5 (2020)."
+        self.assertTrue(any("author initials" in msg for msg in sky_cite.check_ref_line(bad_initials, 1)))
+
+        bad_page_comma = "1. Banani, S. F. Title. *Nature* **10**, 1–5, (2020)."
+        self.assertTrue(any("between pages" in msg for msg in sky_cite.check_ref_line(bad_page_comma, 1)))
+
+        bad_page_dot = "1. Banani, S. F. Title. *Nature* **10**, 1–5. (2020)."
+        self.assertTrue(any("between pages" in msg for msg in sky_cite.check_ref_line(bad_page_dot, 1)))
+
         bad_year = "1. Banani, S. F. Title. *Nature* **10**, 1–5"
         self.assertTrue(any("(YYYY)" in msg for msg in sky_cite.check_ref_line(bad_year, 1)))
 
@@ -161,7 +179,26 @@ class SkyCiteUnitTests(unittest.TestCase):
                 "published-print": {"date-parts": [[2015]]},
             }
         }
-        crossref_search = {"message": {"items": [crossref_work["message"]]}}
+        authorless_item = {
+            "DOI": "10.1000/summary",
+            "title": ["Authorless summary"],
+            "container-title": ["Nature"],
+            "published-print": {"date-parts": [[2015]]},
+        }
+        crossref_search = {"message": {"items": [authorless_item, crossref_work["message"]]}}
+        crossref_fallback = {
+            "message": {
+                "items": [
+                    {
+                        "DOI": "10.1101/preprint.001",
+                        "author": [{"family": "Chen", "given": "Wei"}],
+                        "title": ["Preprint fallback study"],
+                        "container-title": ["bioRxiv"],
+                        "published-online": {"date-parts": [[2024]]},
+                    }
+                ]
+            }
+        }
         pubmed_summary = {
             "result": {
                 "26080412": {
@@ -192,8 +229,12 @@ class SkyCiteUnitTests(unittest.TestCase):
         }
 
         def fake_http_json(url: str, timeout: int = 10):
-            if "api.crossref.org/works?" in url:
+            if "filter=type:journal-article" in url:
+                if "FallbackPreprintQuery" in url:
+                    return {"message": {"items": []}}
                 return crossref_search
+            if "api.crossref.org/works?" in url:
+                return crossref_fallback
             if "api.crossref.org/works/" in url:
                 return crossref_work
             if "id=26080412" in url:
@@ -211,6 +252,7 @@ class SkyCiteUnitTests(unittest.TestCase):
                     "queries": [
                         "10.1073/pnas.1503283112",
                         "Clarke 1993 evolutionary study",
+                        "FallbackPreprintQuery",
                         "PMID:26080412",
                         "PMID:99999999",
                     ],
@@ -224,6 +266,8 @@ class SkyCiteUnitTests(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("Proc. Natl. Acad. Sci. U.S.A.", out)
         self.assertIn("100–105 (2015).", out)
+        self.assertIn("Chen, W. Preprint fallback study. *bioRxiv* (2024). https://doi.org/10.1101/preprint.001", out)
+        self.assertNotIn("Authorless summary", out)
         self.assertIn("PubMed(26080412)->CrossRef", out)
         self.assertIn("PubMed(99999999)", out)
         self.assertIn("Wang, X. & Li, Y. Fallback PubMed record. *Nucleic Acids Res.* **50**, 12–20 (2022).", out)
@@ -262,6 +306,7 @@ class SkyCiteDocxAuditTests(unittest.TestCase):
             for r in refs:
                 rp = doc.add_paragraph(r)
                 rp.paragraph_format.line_spacing = Pt(16)
+                rp.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
             doc.save(path)
 
@@ -269,6 +314,7 @@ class SkyCiteDocxAuditTests(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
             self.assertIn("Overall: PASS", res.stdout)
             self.assertIn("strictly 1..3", res.stdout)
+            self.assertIn("matches justified", res.stdout)
 
     def test_audit_docx_fail_checks(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -291,6 +337,7 @@ class SkyCiteDocxAuditTests(unittest.TestCase):
             for r in bad_refs:
                 rp = doc.add_paragraph(r)
                 rp.paragraph_format.line_spacing = Pt(20)
+                rp.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
 
             doc.save(path)
 
@@ -300,6 +347,7 @@ class SkyCiteDocxAuditTests(unittest.TestCase):
             self.assertIn("placed AFTER punctuation", res.stdout)
             self.assertIn("duplicate of #1", res.stdout)
             self.assertIn("do not use 16 pt fixed line spacing", res.stdout)
+            self.assertIn("do not use justified alignment", res.stdout)
             self.assertIn("Overall: FAIL", res.stdout)
 
 
